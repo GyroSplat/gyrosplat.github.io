@@ -2681,6 +2681,17 @@ main section.col { max-width: 42rem; }
 @media (min-width: 860px) { #figM .moC-file .moC-keep { max-width: none; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 
+#figM .moC-sh { cursor: pointer; }
+#figM .moC-sh:hover { color: var(--ink); }
+#figM .moC-shb { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin: 0 0.3rem 0 -0.15rem; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--accent); vertical-align: -0.12rem; cursor: pointer; }
+#figM .moC-shb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+#figM .moC-chev { flex: none; color: var(--accent); transition: transform 0.18s; }
+#figM .moC-shb[aria-expanded="true"] .moC-chev { transform: rotate(90deg); }
+#figM .moC-keep[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { #figM .moC-chev { transition: none; } }
+@media (max-width: 699px) { #figM .moC-save { margin-left: 40px; } #figM .moC-v9c > *, #figM .moC-vz.moC-v9c .moC-xs { max-width: none; } }
+
+
 
 #fig9 .f9-cmp { position: relative; }
 #fig9 .f9-cmp .f9-cb { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -2760,8 +2771,8 @@ svg:has(line.grid) text.dlabel { paint-order: stroke; stroke: var(--bg); stroke-
   <div class="moC-file">
     <div class="moC-sizes" role="button" tabindex="0" aria-label="The bar shows file sizes to scale. One 5D plasma snapshot from the solver is 89 MB. The 295 KB stored file is the thin green strip at the right end, 302 times smaller. Press Enter to shrink it again."><div class="moC-bar moC-raw"><i class="moC-gs"></i><span><b>89 MB</b></span></div><i class="moC-leader" aria-hidden="true"></i><span class="moC-fin"><b class="moC-now">295 KB</b> stored</span></div>
     <div class="moC-prec" role="group" aria-label="What the stored file keeps of this snapshot">
-        <p class="moC-sh">What the stored file keeps<sup class="mtip nou moC-star" tabindex="0" data-tip="Which of the three matters depends on what the snapshot is used for. Every lossy compression gives up some precision.">*</sup></p>
-        <div class="moC-keep">
+        <p class="moC-sh"><button type="button" class="moC-shb" aria-expanded="false" aria-controls="moC-keep" aria-label="What the stored file keeps"><svg class="moC-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4.2 2.6 7.8 6l-3.6 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>What the stored file keeps<sup class="mtip nou moC-star" tabindex="0" data-tip="Which of the three matters depends on what the snapshot is used for. Every lossy compression gives up some precision.">*</sup></p>
+        <div class="moC-keep" id="moC-keep" hidden>
           <span class="moC-rk" data-v="2">heat flux</span><span class="moC-rv" data-v="2"><span class="moC-nw"><b class="moC-qt">39.5500</b> solver,</span> <span class="moC-nw"><b class="moC-qg">39.5500</b> file</span></span><span class="moC-rn" data-v="2"><span class="mtip" tabindex="0" data-tip="For this one snapshot. At 302× the median flux error of GyroSplat is below 10⁻⁶, and all 39 test snapshots stay below 10⁻⁴ (Fig. 15).">the same to numerical precision</span></span>
           <span class="moC-rk" data-v="1">potential φ</span><span class="moC-rv" data-v="1"><span class="mtip" tabindex="0" data-tip="Reconstruction quality in dB (peak signal-to-noise ratio). Higher is better. 6 dB more halves the error.">PSNR</span> <b class="moC-pp">27.7 dB</b></span><span class="moC-rn moC-pr" data-v="1">highest of all codes compared</span>
           <span class="moC-rk" data-v="0">δf</span><span class="moC-rv" data-v="0"><span class="mtip" tabindex="0" data-tip="Reconstruction quality in dB (peak signal-to-noise ratio). Higher is better. 6 dB more halves the error.">PSNR</span> <b class="moC-pf">38.1 dB</b></span><span class="moC-rn" data-v="0"><span class="mtip moC-fr" tabindex="0" data-tip="For the example snapshot at 302×. Plain Gaussian splats, our code fitted to δf alone (no potential loss, no Gabor splats), give higher field PSNR (40.5 dB) but only 19.6 dB for the potential.">second only to our own plain Gaussian splats</span></span>
@@ -11136,6 +11147,58 @@ window.f9cmp = function (t, A, B, s, cm, label) {
 
 
 
+(function heroIdle() {
+  const ic = document.querySelector(".hero-ic"), R = document.documentElement;
+  if (!ic || typeof ic.animate !== "function" || !("scale" in R.style)) return;
+  const mq = matchMedia("(prefers-reduced-motion: reduce)"), now = () => performance.now();
+  let br = null, st = null, held = false, quiet = now() + 1500, next = now() + 9000 + Math.random() * 12000;
+  const ok = () => !mq.matches && !document.hidden && !held && now() >= quiet && !R.classList.contains("gsp-out") && !(ic.parentNode && ic.parentNode.querySelector(".hero-egg")) && !ic.classList.contains("hero-go");
+  const stop = () => { if (br) { br.cancel(); br = null; } if (st) { st.cancel(); st = null; } };
+  const breathe = () => { if (br || st) return; br = ic.animate([{ scale: "1" }, { scale: "1.014" }, { scale: "1" }], { duration: 5600, iterations: Infinity, easing: "ease-in-out" }); };
+  const stretch = () => {
+    if (!br || st) return; const v = parseFloat(getComputedStyle(ic).scale), k = isFinite(v) ? v : 1; br.cancel(); br = null;
+    st = ic.animate([{ scale: k + " " + k }, { scale: "0.965 1.05", offset: 0.38 }, { scale: "1.018 0.986", offset: 0.7 }, { scale: "1 1" }], { duration: 1150, easing: "ease-in-out" });
+    st.onfinish = () => { st = null; if (ok()) breathe(); };
+  };
+  const tick = () => { if (!ok()) { stop(); return; } breathe(); if (now() >= next) { next = now() + 16000 + Math.random() * 26000; stretch(); } };
+  const hold = v => { held = v; if (v) stop(); else quiet = Math.max(quiet, now() + 2500); };
+  ic.addEventListener("pointerenter", () => hold(true)); ic.addEventListener("pointerdown", () => hold(true)); ic.addEventListener("pointerleave", () => hold(false));
+  ic.addEventListener("focus", () => hold(true)); ic.addEventListener("blur", () => hold(false));
+  setInterval(tick, 1200);
+})();
+
+
+const OVW_TQ = { q: [[0.61406,1.7674,4.0266,5.9017,9.0325,4.1829,3.3658,2.1191,2.15,1.811,0.8695,0.75456,0.55468,0.45086,0.50217,0.22557,0.26414,0.18247,0.1512,0.07033,0.09329,0.07281,0.09284,0.05388,0.06111,0.04275,0.04283,0.03209,0.0202,0.0197,0.02202],[0.57364,1.5988,4.4182,6.6088,8.4456,4.6181,3.5153,2.1516,2.6053,2.2388,1.1749,1.0015,0.51538,0.4512,0.49662,0.31917,0.31127,0.18958,0.19038,0.13427,0.11892,0.054995,0.081715,0.068347,0.036028,0.039448,0.041058,0.040399,0.033161,0.039463,0.025595],[0.5192,1.5313,4.7996,7.6303,8.9907,5.6449,3.9355,2.1802,2.4584,2.531,0.97202,0.90075,0.57461,0.56443,0.47625,0.36411,0.36473,0.17612,0.15641,0.12168,0.12731,0.083304,0.062598,0.074646,0.048773,0.051174,0.053946,0.021,0.049539,0.036386,0.020079],[0.47217,1.5696,5.1391,9.1384,10.588,6.0055,4.7886,2.4418,2.1247,2.1965,1.0611,1.0542,0.65454,0.52799,0.60829,0.30297,0.31942,0.15671,0.1639,0.087089,0.08085,0.093518,0.054704,0.050248,0.057604,0.040778,0.032542,0.035578,0.044727,0.030336,0.017511],[0.43621,1.7962,5.1859,9.885,10.97,5.7536,5.5746,2.8663,2.2426,1.8391,1.2108,0.99728,0.53343,0.47841,0.41734,0.4074,0.23735,0.17941,0.23759,0.10634,0.10539,0.10614,0.046217,0.066899,0.059277,0.036272,0.042691,0.036013,0.039031,0.030352,0.025208],[0.4409,1.9745,4.9814,10.262,9.3826,5.1051,5.8335,3.7319,2.2549,1.7262,1.4726,0.87543,0.97746,0.5038,0.45237,0.41818,0.30141,0.20733,0.19278,0.14042,0.11553,0.091209,0.071432,0.068166,0.051987,0.025334,0.034199,0.02984,0.022433,0.022917,0.030215],[0.48049,2.0376,4.9866,11.207,7.6747,5.0437,5.5955,5.5674,2.5581,2.2345,1.5631,0.90648,0.91276,0.47788,0.48045,0.3419,0.23749,0.21437,0.1724,0.15615,0.094791,0.10041,0.040529,0.06357,0.072793,0.035916,0.041158,0.021244,0.028502,0.030349,0.024339],[0.49424,2.1208,5.7466,11.628,6.8186,5.5392,5.6459,6.1002,2.7034,2.5246,1.6731,1.4524,0.99943,0.43912,0.42559,0.38992,0.23558,0.21588,0.11409,0.13895,0.11569,0.083801,0.066031,0.072598,0.050046,0.039265,0.038163,0.043434,0.0307,0.029859,0.02349],[0.54049,2.446,6.4325,11.319,6.9882,6.6637,5.8511,5.039,2.3866,2.4504,1.5868,1.4613,1.0096,0.4676,0.28967,0.23359,0.35951,0.24543,0.16591,0.073404,0.10871,0.08162,0.086608,0.078926,0.073007,0.052999,0.046757,0.056619,0.034376,0.02064,0.03415],[0.68782,2.7438,6.977,10.252,6.3177,6.557,6.3209,4.3968,2.6173,2.2255,1.2855,1.4198,0.84803,0.53519,0.61724,0.4198,0.36414,0.22302,0.21691,0.13223,0.118,0.064224,0.10349,0.068363,0.061012,0.043831,0.051201,0.066925,0.032546,0.023299,0.026472]], top: 13.0234, lo: 0.0 };
+(function ovwClock() {
+  const root = document.getElementById("ovw-root"); if (!root) return;
+  let tries = 0;
+  const qAt = tt => { const K = OVW_TQ.q.length, a = Math.max(0, Math.min(K - 1, tt)), i = Math.min(K - 2, Math.floor(a)), w = a - i, A = OVW_TQ.q[i], B = OVW_TQ.q[i + 1]; return A.map((v, k) => v + (B[k] - v) * w); };
+  const hook = H => {
+    const o = root._ovw, B = root._ovwBase, fold = root.closest("details");
+    const sub = { vis: false, draw: tt => {
+      if (root.hidden || (fold && !fold.open)) return;
+      const t1 = tt == null ? H.t() : tt, d = H.data(); if (!d || !d.views || !d.rec || !(t1 >= 0)) return;
+      const f = H.frame(d.views.f, "ovw-f", t1, B.f), fh = H.frame(d.rec.f, "ovw-fh", t1, B.fhat), ph = H.frame(d.rec.p, "ovw-ph", t1, B.phihat);
+      if (f && fh && ph) o.update(f, fh, ph, qAt(t1));
+    } };
+    H.sub(sub);
+    if ("IntersectionObserver" in window) new IntersectionObserver(es => { sub.vis = es[es.length - 1].isIntersecting; if (sub.vis) { sub.draw(); H.kick(); H.auto(); } }, { threshold: 0 }).observe(root);
+    else sub.vis = true;
+  };
+  const wait = () => { const H = window.GSTL; if (H && root._ovw && root._ovw.update && root._ovwBase) { hook(H); return; } if (++tries < 240) setTimeout(wait, 250); };
+  wait();
+})();
+
+
+(function keptRows() {
+  const b = document.querySelector("#figM .moC-shb"), k = document.getElementById("moC-keep");
+  if (!b || !k) return;
+  const tog = () => { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); k.hidden = !open; };
+  b.addEventListener("click", e => { e.stopPropagation(); tog(); });
+  b.closest(".moC-sh").addEventListener("click", e => { if (!e.target.closest(".moC-star")) tog(); });
+})();
+
+
 
 (function heroSpin() {
   const ic = document.querySelector(".hero-ic"); if (!ic) return;
@@ -12020,18 +12083,10 @@ fData.then(d => {
     }
 
 
-    {
-      const s = q(".ovw-q"), Q = Array.from(D.Qhat), K = Q.length;
-      const top = Math.max(...Q) * 1.12, lo = Math.min(0, ...Q), X = k => 1.5 + k / (K - 1) * (nx - 3), Y = v => mr - 0.6 - (v - lo) / (top - lo) * (mr - 3.5);
-      const pts = Q.map((v, k) => [X(k), Y(v)]), line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(2) + "," + p[1].toFixed(2)).join("");
-      const ar = sv("path", { d: line + `L${X(K - 1).toFixed(2)},${Y(lo).toFixed(2)}L${X(0).toFixed(2)},${Y(lo).toFixed(2)}Z` }, s);
-      ar.style.fill = "var(--truth)"; ar.style.fillOpacity = 0.06; ar.style.stroke = "none";
-      const ln = sv("path", { d: line, "vector-effect": "non-scaling-stroke" }, s);
-      ln.style.fill = "none"; ln.style.stroke = "var(--truth)"; ln.style.strokeWidth = "1.4"; ln.style.strokeLinejoin = "round";
-    }
+    let setQ = null; { const s = q(".ovw-q"), Q = Array.from(D.Qhat), K = Q.length; const top = D.qtop || Math.max(...Q) * 1.12, lo = D.qlo != null ? D.qlo : Math.min(0, ...Q), X = k => 1.5 + k / (K - 1) * (nx - 3), Y = v => mr - 0.6 - (v - lo) / (top - lo) * (mr - 3.5); const path = R => { const line = R.map((v, k) => (k ? "L" : "M") + X(k).toFixed(2) + "," + Y(v).toFixed(2)).join(""); return [line, line + `L${X(K - 1).toFixed(2)},${Y(lo).toFixed(2)}L${X(0).toFixed(2)},${Y(lo).toFixed(2)}Z`]; }; const p0 = path(Q); const ar = sv("path", { d: p0[1] }, s); ar.style.fill = "var(--truth)"; ar.style.fillOpacity = 0.06; ar.style.stroke = "none"; const ln = sv("path", { d: p0[0], "vector-effect": "non-scaling-stroke" }, s); ln.style.fill = "none"; ln.style.stroke = "var(--truth)"; ln.style.strokeWidth = "1.4"; ln.style.strokeLinejoin = "round"; setQ = R => { const p = path(Array.from(R)); ln.setAttribute("d", p[0]); ar.setAttribute("d", p[1]); }; }
 
 
-    const F0 = crop(D.f, nx, ny, rs[0], rs[1]), F1 = crop(D.fhat, nx, ny, rr[0], rr[1]), P1 = crop(D.phihat, nx, ny, rr[0], rr[1]);
+    let F0 = crop(D.f, nx, ny, rs[0], rs[1]), F1 = crop(D.fhat, nx, ny, rr[0], rr[1]), P1 = crop(D.phihat, nx, ny, rr[0], rr[1]);
     const VB = new Float32Array(36 * 40), XB = new Float32Array(46 * 40);
     {
       const c = Math.cos(0.62), s = Math.sin(0.62);
@@ -12105,14 +12160,14 @@ fData.then(d => {
     if ("ResizeObserver" in window) new ResizeObserver(layout).observe(W);
     else addEventListener("resize", layout);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
-    return { redraw: draw, layout };
+    return { redraw: draw, layout, update: (f, fhat, phihat, Qh) => { if (f) F0 = crop(f, nx, ny, rs[0], rs[1]); if (fhat) F1 = crop(fhat, nx, ny, rr[0], rr[1]); if (phihat) P1 = crop(phihat, nx, ny, rr[0], rr[1]); if (Qh && setQ) setQ(Qh); drawHeat(q(".ovw-c0"), F0, 0, nx, ms, D.vf, "field"); drawHeat(q(".ovw-c1"), F1, 0, nx, mr, D.vf, "field"); drawHeat(q(".ovw-c2"), P1, 0, nx, mr, D.vphi, "phi"); } };
   };
 })();
 
 
 function overviewDrawn() {
   const root = $("#ovw-root"), fig = root.parentNode, X = D9.maps, get = (k, id) => decode({ b64: X[k][id], scale: X[k + "scale"] });
-  const o = methodOverview(root, { nx: 85, ny: 64, f: get("f", "truth"), fhat: get("f", "gyrosplat_302"), phihat: get("p", "gyrosplat_302"), Qhat: D9.snapshot.gyrosplat_302.q, vf: X.fscale / 1.25 * 0.85, vphi: X.pscale / 1.25 * 0.9 });
+  const o = methodOverview(root, { nx: 85, ny: 64, f: get("f", "truth"), fhat: get("f", "gyrosplat_302"), phihat: get("p", "gyrosplat_302"), Qhat: D9.snapshot.gyrosplat_302.q, vf: X.fscale / 1.25 * 0.85, vphi: X.pscale / 1.25 * 0.9, qtop: OVW_TQ.top, qlo: OVW_TQ.lo }); root._ovw = o; root._ovwBase = { f: get("f", "truth"), fhat: get("f", "gyrosplat_302"), phihat: get("p", "gyrosplat_302") };
   const set = i => { root.hidden = i !== 0; fig.classList.toggle("ovw-on", i === 0); if (i === 0 && o && o.layout) { o.layout(); if (o.redraw) o.redraw(); } };
   segmented($("#ovw-ver"), ["drawn", "image"], 0, set); set(0);
   { const fold = root.closest("details"); if (fold) fold.addEventListener("toggle", () => { if (fold.open && o && o.layout) { o.layout(); if (o.redraw) o.redraw(); } }); }

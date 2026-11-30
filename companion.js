@@ -1961,7 +1961,7 @@ try { if (window.GSPet) GSPet.debug.setPack("mod-help");
     const up = e => { hit.removeEventListener("pointerup", up); hit.removeEventListener("pointercancel", up); if (e.type === "pointerup" && now() - t0 < 600 && Math.hypot(e.clientX - x0, e.clientY - y0) < 12) tap(); };
     hit.addEventListener("pointerup", up); hit.addEventListener("pointercancel", up); }
   const credit = (id, ms) => { if (id && id === B.topic) B.dwellT = Math.min(B.dwellT, now() - (+ms || 0)); };
-  const HS = { start: () => run(true), stop: () => run(false), home: () => close("button", true), boop: () => tap(),
+  const HS = { start: () => { load(); run(true); }, stop: () => run(false), home: () => close("button", true), boop: () => tap(),
     squish: d => { const o = B.offer; if (o) { o.press = true; if (calm()) calmTap(d || {}); } },
     clipend: d => { const o = B.offer; if (o && o.on && d && d.name === o.clip) signEnd(o); },
     "figure-read": d => { if (d) credit("fig:" + d.id, d.ms); }, "text-read": d => { const e = d && d.id && D.getElementById(d.id); if (e) credit(resolve(e, innerHeight * 0.4), d.ms); } };
@@ -2155,12 +2155,12 @@ try { if (window.GSPet) GSPet.debug.setPack("mod-help");
     C = C || { topics: {}, links: {} }; Object.assign(C.topics, o.topics); if (o.links && typeof o.links === "object") Object.assign(C.links, o.links); C.v = o.v; C.checked = o.checked;
     index(); note("content", Object.keys(C.topics).length); return true;
   }
-  function begin() { readS(); hook(true); style(true); load(); if (G.mode() !== "off") run(true); }
+  function begin() { readS(); hook(true); style(true); if (G.mode() !== "off") { load(); run(true); } }
   function end() { on = false; run(false); close("button", true); hook(false); TM.forEach(clearTimeout); TM.clear(); B.offer = null; loopOff(); QA(".gsh-mark").forEach(e => e.classList.remove("gsh-mark")); style(false); }
   function set(v) {
     v = !!v; if (v === on) return on;
     if (v) { ls(KEY, "on"); ls(AKEY, null); on = true; onAt = now(); note("set", 1); begin(); }
-    else { ls(KEY, null); ls(AKEY, "off"); note("set", 0); try { em({ phase: "off" }); } catch (e) {} if (R) beat("help-nod"); end(); }
+    else { ls(KEY, "off"); ls(AKEY, "off"); note("set", 0); try { em({ phase: "off" }); } catch (e) {} if (R) beat("help-nod"); end(); }
     return on;
   }
   function ask() {
@@ -2187,7 +2187,7 @@ try { if (window.GSPet) GSPet.debug.setPack("mod-help");
   const addOpt = () => { if (optOk) return; try { if (G.meta && typeof G.meta.addOption === "function") optOk = !!G.meta.addOption(OPT); } catch (e) {} if (optOk) G.off("start", addOpt); };
   G.on("start", addOpt); Promise.resolve().then(addOpt);
   G.on("grab", daGrab); G.on("release", daRelease);
-  if (ls(KEY) === "on") { on = true; begin(); }
+  if (ls(KEY) === "on" || (ls(KEY) === null && ls(AKEY) !== "off")) { on = true; begin(); }
 })();
 } catch (e) { console.warn("companion module help", e); } finally { if (window.GSPet) GSPet.debug.setPack(""); }
 
@@ -2622,18 +2622,19 @@ try { if (window.GSPet) GSPet.debug.setPack("mod-meta");
     const a = document.activeElement, key = a && P.pans[P.cur].contains(a) ? a.getAttribute("data-key") : null;
     render(P.cur); if (key) { const e = P.pans[P.cur].querySelector("[data-key=\"" + key + "\"]"); if (e) e.focus({ preventScroll: true }); } fitHead();
   }
-  function seg(p, id, label, opts, pick, line, icon) {
-    const w = mk("div", "gsm-row", p), l = mk("p", "gsm-l", w, label); l.id = "gsm-l-" + id;
+  function sw(p, id, label, on, pick, line, icon, words) {
+    const w = mk("div", "gsm-row gsm-rt", p), l = mk("p", "gsm-l", w, label); l.id = "gsm-l-" + id;
     if (icon) { const i = mk("span", "gsm-li"); i.innerHTML = SV(icon); l.prepend(i); }
-    const g = mk("div", "seg gsm-seg", w); g.setAttribute("role", "group"); g.setAttribute("aria-labelledby", l.id);
-    for (const [v, name, on] of opts) { const b = mk("button", "", g, name); b.type = "button"; b.setAttribute("aria-pressed", String(!!on)); b.setAttribute("data-key", id + "-" + v); b.addEventListener("click", () => { if (b.getAttribute("aria-pressed") === "true") return; pick(v); }); }
-    if (line) { const s = mk("p", "gsm-s", w, line); s.id = "gsm-s-" + id; g.setAttribute("aria-describedby", s.id); }
+    const W = words || ["On", "Off"], b = mk("button", "gsm-sw", w); b.type = "button"; b.setAttribute("role", "switch"); b.setAttribute("aria-labelledby", l.id); b.setAttribute("data-key", id + "-sw");
+    const v = mk("span", "gsm-swv", b), t = mk("span", "gsm-swt", b); v.setAttribute("aria-hidden", "true"); t.setAttribute("aria-hidden", "true");
+    const show = x => { b.setAttribute("aria-checked", String(!!x)); v.textContent = x ? W[0] : W[1]; }; show(on);
+    b.addEventListener("click", () => { const want = b.getAttribute("aria-checked") !== "true"; show(want); pick(want); });
+    if (line) { const s = mk("p", "gsm-s", w, line); s.id = "gsm-s-" + id; b.setAttribute("aria-describedby", s.id); }
     return w;
   }
   function panOptions(p) {
-    const out = G.mode() !== "off";
-    seg(p, "out", "Companion", [["out", "Out", out], ["in", "In its hole", !out]], v => { if (v === "out") wakeMenu(); else homeMenu(); }, "It lives in the header icon. When it is out, it reads along with you.", OICON.out);
-    seg(p, "ach", "Achievements", [["on", "On", M.o.a], ["off", "Off", !M.o.a]], v => { M.o.a = v === "on" ? 1 : 0; if (!M.o.a) clearNotes(); write(); refresh(); }, "When off, it finds nothing new and shows no notes. What it found stays.", OICON.ach);
+    sw(p, "out", "Companion", G.mode() !== "off", on => { if (on) wakeMenu(); else homeMenu(); }, "It lives in the header icon. When it is on, it is out and reads along with you.", OICON.out);
+    sw(p, "ach", "Achievements", !!M.o.a, on => { M.o.a = on ? 1 : 0; if (!M.o.a) clearNotes(); write(); refresh(); }, "When off, it finds nothing new and shows no notes. What it found stays.", OICON.ach);
     panExtra(p);
   }
 
@@ -2650,14 +2651,14 @@ try { if (window.GSPet) GSPet.debug.setPack("mod-meta");
   }
   function panExtra(p) {
     for (const x of OPTS) { let on = false; try { on = !!x.get(); } catch (e) { fail("option " + x.id, e); }
-      const row = seg(p, "o-" + x.id, x.label, [["on", x.on, on], ["off", x.off, !on]], v => { const want = v === "on"; try { x.set(want); } catch (e) { fail("option " + x.id, e); } try { G.emit("option", { id: x.id, on: want }); } catch (e) {} refresh(); }, x.line, x.icon || (x.id === "help" ? OICON.help : null));
+      const row = sw(p, "o-" + x.id, x.label, on, want => { try { x.set(want); } catch (e) { fail("option " + x.id, e); } try { G.emit("option", { id: x.id, on: want }); } catch (e) {} refresh(); }, x.line, x.icon || (x.id === "help" ? OICON.help : null), [x.on, x.off]);
       let show = on && !!x.button; if (show && x.button.when) { try { show = !!x.button.when(); } catch (e) { show = false; } }
       if (show) { const b = mk("button", "btn gsm-btn", row, x.button.label); b.type = "button"; b.setAttribute("data-key", "o-" + x.id + "-btn"); b.addEventListener("click", () => { try { x.button.run(); } catch (e) { fail("option button " + x.id, e); } }); } }
   }
   const helpAsk = () => G.help && typeof G.help.ask === "function" ? G.help : null;
   addOption({ id: "help", label: "Helper", line: "Now and then it offers a short explanation or a link.",
-    get: () => { try { return localStorage.getItem("companion-help") === "on"; } catch (e) { return false; } },
-    set: on => { try { if (on) localStorage.setItem("companion-help", "on"); else localStorage.removeItem("companion-help"); } catch (e) {} },
+    get: () => { try { const v = localStorage.getItem("companion-help"); return v === "on" || (v === null && localStorage.getItem("companion-ask") !== "off"); } catch (e) { return true; } },
+    set: on => { try { localStorage.setItem("companion-help", on ? "on" : "off"); if (on) localStorage.removeItem("companion-ask"); else localStorage.setItem("companion-ask", "off"); } catch (e) {} },
     button: { label: "Ask about this part", when: () => !!helpAsk(), run: () => { const h = helpAsk(); if (h) h.ask(); } } });
   function wakeMenu() { try { G.start("pet", { from: "menu" }); } catch (e) { fail("wake", e); } setTimeout(refresh, 60); }
   function homeMenu() { try { if (typeof G.home === "function") G.home("menu"); else G.stop(); } catch (e) { fail("home", e); } setTimeout(refresh, 60); }
@@ -2935,6 +2936,20 @@ dialog.pp[data-kind="pet"] { width: min(35rem, calc(100vw - 24px)); }
 .gsm-s { margin: 0.4rem 0 0; font: 0.76rem/1.45 var(--font-display); color: var(--ink-2); }
 .gsm-row > .gsm-btn { margin-top: 0.55rem; }
 .gsm-row > .gsm-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gsm-rt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.75rem; }
+.gsm-rt > .gsm-l { margin: 0; }
+.gsm-rt > .gsm-s, .gsm-rt > .gsm-btn { grid-column: 1 / -1; justify-self: start; }
+.gsm-sw { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.25rem 0.1rem 0.25rem 0.45rem; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 500 0.78rem var(--font-display); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gsm-swv { min-width: 1.7rem; text-align: right; }
+.gsm-swt { position: relative; flex: none; width: 2.3rem; height: 1.3rem; border-radius: 999px; background: var(--line); box-shadow: inset 0 0 0 1px var(--axis); transition: background-color 0.18s, box-shadow 0.18s; }
+.gsm-swt::after { content: ""; position: absolute; top: 0.15rem; left: 0.15rem; width: 1rem; height: 1rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); transition: transform 0.18s; }
+.gsm-sw[aria-checked="true"] { color: var(--ink); }
+.gsm-sw[aria-checked="true"] .gsm-swt { background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.gsm-sw[aria-checked="true"] .gsm-swt::after { transform: translateX(1rem); }
+.gsm-sw:hover .gsm-swt { box-shadow: inset 0 0 0 1px var(--ink-2); }
+.gsm-sw[aria-checked="true"]:hover .gsm-swt { box-shadow: inset 0 0 0 1px var(--ink-2); }
+.gsm-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .gsm-swt, .gsm-swt::after { transition: none; } }
 .gsm-sum { display: flex; align-items: baseline; gap: 0.45rem; margin: 0 0 0.4rem; font: 0.82rem var(--font-display); color: var(--ink-2); }
 .gsm-sum b { font: 650 1.3rem/1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .gsm-bar { height: 4px; margin: 0 0 0.6rem; border-radius: 2px; background: var(--line); overflow: hidden; }
