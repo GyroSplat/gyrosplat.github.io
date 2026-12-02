@@ -215,7 +215,10 @@ try {
   let S = null, grads = null;
   const TUNE = { visitChance: 0.4, visitCooldown: 22000, clingChance: 0.55, idleMin: 2600, idleMax: 6800, napAfter: 150000, moveTap: 7, moveTapTouch: 12, tapMs: 260, pushMs: 500, freeMs: 2800, throwMin: 280,
 
-    tossVy: 700, hardThrow: 1500, hardHit: 600, hardCount: 3, hardWindow: 30000, portalSpeed: 1800, holeDrop: 0.62,
+    tossVy: 520,
+    catchGrow: 1.8, catchGrowTouch: 2.3,
+    hangV: 420, hangG: 0.4, fallG: 0.7,
+    hardThrow: 1500, hardHit: 600, hardCount: 3, hardWindow: 30000, portalSpeed: 1800, holeDrop: 0.62,
     sliderChance: 1 / 3, sliderEvery: 60000, readMs: 3000, restMs: 1500, mimicChance: 0.5, mimicChanceM: 0.65, mimicCooldown: 20000, chapterChance: 1 / 3, chapterEvery: 40000, scrollEvery: 2500,
     band1: 1200, band2: 2600, band3: 4800, band4: 8000, fixAfter: 90000, fixEvery: 300000, fixMax: 12000, fixRate: 1 / 60,
     engageFall: 1 / 240, engageClock: 1, helloAfter: 60000, helloEvery: 240000, helloMax: 2,
@@ -385,7 +388,7 @@ try {
     h2.sort((a, b) => a.t - b.t); h2.forEach((c, i) => { if (c.index < 0) c.index = Math.min(9, i); }); L.h2 = h2;
 
     const tx = [], seen = new Set(), addT = (kind, e, n) => { if (seen.has(e) || e.closest("dialog, nav, .gsp-layer, .toc, .pins") || shut(e)) return; const r = e.getBoundingClientRect(); if (r.width < 30 || r.height < 12) return; seen.add(e); tx.push({ kind, el: e, id: e.id || kind + "-" + n, l: r.left + sx, t: r.top + sy, r: r.right + sx, b: r.bottom + sy }); };
-    document.querySelectorAll("#figM .moC-big, #figM .moC-keep").forEach((e, n) => addT("number", e, n));
+    document.querySelectorAll("#figM .moC-big, #figM .moC-keep, #figM .moC-zqF figcaption b").forEach((e, n) => addT("number", e, n));
     document.querySelectorAll("#figM .moC-sizes").forEach((e, n) => addT("sizebar", e, n));
     document.querySelectorAll("main .eq, main [role=math]").forEach((e, n) => { if (e.parentElement && e.parentElement.closest(".eq, [role=math]")) return; addT("equation", e, n); });
     document.querySelectorAll("main table").forEach((e, n) => addT("table", e, n));
@@ -422,7 +425,7 @@ try {
     if (had) { const k = 1 - Math.exp(-dt / 50); P.vx += (dx / dt * 1000 - P.vx) * k; P.vy += (dy / dt * 1000 - P.vy) * k; } else { P.vx = 0; P.vy = 0; }
     const px = P.x, py = P.y; P.x = x; P.y = y; P.t = now; P.type = e.pointerType || "mouse"; P.moved = now;
     if (e.target !== P.el) { P.el = e.target; P.over = classify(e.target); P.fig = P.over === "figure" ? figOf(e.target) : P.over === "slider" ? null : P.over === "none" || P.over === "text" ? null : P.fig; if (P.over !== "figure") P.fig = null;
-      const tq = e.target && e.target.closest ? e.target.closest(".eq, [role=math], table, ul, ol, .moC-big, .moC-keep, .moC-sizes") : null, tx = tq && (S.lay.texts || []).find(q => q.el === tq || q.el.contains(tq)); P.tx = tx ? tx.el : null; }
+      const tq = e.target && e.target.closest ? e.target.closest(".eq, [role=math], table, ul, ol, .moC-big, .moC-keep, .moC-sizes, .moC-zqF figcaption b") : null, tx = tq && (S.lay.texts || []).find(q => q.el === tq || q.el.contains(tq)); P.tx = tx ? tx.el : null; }
     if (S.pressId != null && e.pointerId === S.pressId && e.target !== S.hit) onPressMove(e);
     if (P.tx && P.type !== "touch") { if (P.tx !== S.txEl) { S.txEl = P.tx; S.txT = now; S.txX = x; S.txY = y; } else if (Math.hypot(x - S.txX, y - S.txY) > 46) { S.txT = now; S.txX = x; S.txY = y; } } else if (P.type !== "touch") S.txEl = null;
     if (P.type !== "touch") { S.touch = false; activity(); }
@@ -702,8 +705,9 @@ try {
     } else if (st === "press") {
       pressStep(now, h); kin = false;
     } else if (st === "thrown" || st === "floor") {
-      kin = false; const n = Math.max(1, Math.ceil(h / 0.008)), d = h / n, g = 2500 * (Z.small ? 0.85 : 1);
+      kin = false; const n = Math.max(1, Math.ceil(h / 0.008)), d = h / n, g0 = 2500 * (Z.small ? 0.85 : 1);
       for (let s = 0; s < n; s++) {
+        const g = S.toss && st === "thrown" ? g0 * (Math.abs(B.vy) < TUNE.hangV ? TUNE.hangG : B.vy > 0 ? TUNE.fallG : 1) : g0;
         if (!B.ground) B.vy += g * d; B.vx *= Math.exp(-0.3 * d); B.vy *= Math.exp(-0.15 * d); B.x += B.vx * d; B.y += B.vy * d;
         if (B.ground) { B.vx *= Math.exp(-2.4 * d); B.w = B.vx / (49 * Z.unit); } else B.w *= Math.exp(-0.25 * d);
         B.rot += B.w * d;
@@ -1425,7 +1429,8 @@ try {
     if (!grads || grads.key !== COL.key) buildGrads(g);
     const bx = F.x, by = F.y, L = Math.round(bx) - half, T = Math.round(by) - half;
     if (L !== S.cvL || T !== S.cvT) { cv.style.transform = "translate3d(" + L + "px," + T + "px,0)"; S.cvL = L; S.cvT = T; }
-    const hr = Z.hitR, hl = Math.round(bx) - hr, ht = Math.round(by) - hr; if (hl !== S.hL || ht !== S.hT) { S.hit.style.transform = "translate3d(" + hl + "px," + ht + "px,0)"; S.hL = hl; S.hT = ht; }
+    const hr = Math.round(Z.hitR * (S.toss && S.st === "thrown" ? (Z.coarse ? TUNE.catchGrowTouch : TUNE.catchGrow) : 1)); if (hr !== S.hR) { S.hit.style.width = S.hit.style.height = 2 * hr + "px"; S.hR = hr; S.hL = null; }
+    const hl = Math.round(bx) - hr, ht = Math.round(by) - hr; if (hl !== S.hL || ht !== S.hT) { S.hit.style.transform = "translate3d(" + hl + "px," + ht + "px,0)"; S.hL = hl; S.hT = ht; }
     const hitOff = S.st === "assist" || S.st === "visit" || S.st === "sbar" || !!S.sb2 || (S.st === "travel" && S.tr && (S.tr.then === "assist" || S.tr.then === "visit" || S.tr.then === "sbar"));
     const pe = hitOff ? "none" : "auto"; if (S.hitPE !== pe) { S.hit.style.pointerEvents = pe; S.hitPE = pe; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
@@ -1614,7 +1619,7 @@ try {
   function buildCanvas() {
     const Z = S.Z, dpr = Math.min(Z.dprMax, Math.max(1, window.devicePixelRatio || 1)); S.dpr = dpr;
     S.cv.style.width = S.cv.style.height = Z.CS + "px"; S.cv.width = S.cv.height = Math.round(Z.CS * dpr); S.cvL = S.cvT = null;
-    S.hit.style.width = S.hit.style.height = 2 * Z.hitR + "px"; S.hL = S.hT = null;
+    S.hit.style.width = S.hit.style.height = 2 * Z.hitR + "px"; S.hR = Z.hitR; S.hL = S.hT = null;
     S.blobs = makeBlobs(Z.blobs); S.capx = Z.small ? 1.7 : 2.2;
     S.blobsRest = S.blobs.map(b => { const part = b.p; let x = b.x, y = b.y; if (part === "orbit") { const tau = ICON.orbit.tau, r = ICON.orbit.roll, X = 47 * Math.cos(tau) * Math.cos(b.s), Y = 47 * Math.sin(b.s); x = X * Math.cos(r) - Y * Math.sin(r); y = X * Math.sin(r) + Y * Math.cos(r); } else if (part === "lower" || part === "line") { const I = part === "lower" ? ICON.lower : ICON.line, cx = part === "lower" ? I.cx : ICON.lower.cx + I.dx, cy = part === "lower" ? I.cy : ICON.lower.cy + I.dy, X = I.r * Math.cos(b.s), Y = I.r * I.sel * Math.sin(b.s); x = cx + X * Math.cos(I.roll) - Y * Math.sin(I.roll); y = cy + X * Math.sin(I.roll) + Y * Math.cos(I.roll); } else if (part === "top" || part === "bottom") { x = 0; y = (part === "top" ? -1 : 1) * (45 + 15 * b.s); } return { part, x, y, rx: b.rx, ry: b.ry }; });
     S.slotsFor = null;
