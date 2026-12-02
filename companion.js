@@ -1867,6 +1867,11 @@ try { if (window.GSPet) GSPet.debug.setPack("mod-help");
 
     const tx = e => (e.textContent || "").replace(/\s+/g, " ").trim(), sq = x => x.replace(/\s+/g, ""), low = x => x.toLowerCase();
     put($(".moC-sizes"), "num:size-bar");
+
+
+    QA(".pinchip[data-pin], .pinref[data-pin]").forEach(e => put(e, "fold:" + e.dataset.pin));
+    QA("#figM figure.moC-zqF, #figM figure.moC-zmF").forEach(e => put(e, "num:tiles"));
+    QA("#figGS .gsv-row > div").forEach(d => { const t = d.querySelector(".panel-t"); if (!t) return; ["num:gs-1d", "num:gs-fit", "num:gs-2d"].forEach(id => { if (C.topics[id] && tx(t).indexOf(C.topics[id].at) === 0) put(d, id); }); });
     const rows = Array.from(QA("main table.symtbl tbody tr")), tips = Array.from(QA(".mtip, .bal")).filter(e => !e.closest(".gsh-p, dialog, nav")), nums = Array.from(QA("#figM p, #figM span, #figM b, #figM div, #figM button, #mo-C p, #mo-C span, #mo-C b, #mo-C div, #mo-C button")), eqs = Array.from(QA("main .eq, main math"));
     for (const id in C.topics) { const at = C.topics[id].at; if (typeof at === "string" && at && id.indexOf("num:") === 0) nums.forEach(e => { if ((e.getAttribute("aria-label") || "").indexOf(at) >= 0) put(e, id); }); }
     for (const id in C.topics) { const at = C.topics[id].at; if (typeof at !== "string" || !at) continue; const k = id.slice(0, id.indexOf(":"));
@@ -2011,12 +2016,12 @@ try { if (window.GSPet) GSPet.debug.setPack("mod-help");
   function style(v) { if (v && !css) { css = mk("style", "gsh-style", D.head); css.textContent = CSS; } else if (!v && css) { css.remove(); css = null; } }
   function row(o) {
     const L = o.id ? link(o.id) : null, a = mk(L ? "a" : "button", "gsh-o" + (o.k === "back" ? " gsh-k" : ""), P.bd); a.dataset.k = o.k; a.innerHTML = svg(IC[o.k]);
-    const s = mk("span", "gsh-l", a, o.k === "explain" ? "Explain this " + (NOUN[P.id.slice(0, P.id.indexOf(":"))] || "part") : o.k === "back" ? "Back" : o.k === "show" ? o.label || "Show it on the page" : L.title || host(L.url));
+    const s = mk("span", "gsh-l", a, o.k === "explain" ? "Explain this " + (P.id.indexOf("num:") === 0 && !/\d/.test((C.topics[P.id] && C.topics[P.id].at) || "") ? "part" : NOUN[P.id.slice(0, P.id.indexOf(":"))] || "part") : o.k === "back" ? "Back" : o.k === "show" ? o.label || "Show it on the page" : L.title || host(L.url));
     if (!L) { a.type = "button"; return; }
     a.href = L.url; a.dataset.id = o.id; if (L.why) mk("small", "", s, L.why);
     if (L.url[0] === "#") { mk("small", "gsh-u", s, "On this page"); return; }
     a.target = "_blank"; a.rel = "noopener noreferrer";
-    mk("small", "gsh-u", s, [L.by ? L.by + (L.year ? ", " + L.year : "") : L.year ? String(L.year) : "", L.out ? "outside" : "", host(L.url)].filter(Boolean).join(" \u00b7 ")).insertAdjacentHTML("beforeend", svg(IC.arrow, 11));
+    mk("small", "gsh-u", s, [L.by ? L.by + (L.year ? ", " + L.year : "") : L.year ? String(L.year) : "", L.out ? "outside" : "", host(L.url)].filter(Boolean).join(", ")).insertAdjacentHTML("beforeend", svg(IC.arrow, 11));
   }
   function render() {
     P.bd.textContent = "";
@@ -2065,6 +2070,7 @@ try { if (window.GSPet) GSPet.debug.setPack("mod-help");
   }
   function showEl(el) {
     if (!el) return; for (let d = el.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
+    { const f = el.closest("figure"), b = f && f.querySelector(".fig-head > button[aria-expanded=\"false\"][aria-controls]"); if (b) b.click(); }
     const r = el.getBoundingClientRect(), H = innerHeight, off = r.height < H * 0.7 ? Math.max(16, (H - r.height) * 0.3) : H * 0.12;
     const top = Math.max(0, Math.min(scrollY + r.top - off, D.documentElement.scrollHeight - H)), fy = r.top - (top - scrollY);
     scrollTo({ top, behavior: calm() ? "auto" : "smooth" });
